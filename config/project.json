@@ -1,0 +1,17 @@
+{
+  "source_sha256": "d629703c8428505e46a97641817ab0c4a223a35fa4196df31e49b5036ab0e952",
+  "prepared_sha256": "3ecd2f5b464e4ed7dfc8847070cc41538e5af8a511db617b057ab237d47c7d9d",
+  "random_seed": 42,
+  "cv_folds": 5,
+  "threshold": 0.5,
+  "selected_model": "CatBoost",
+  "catboost_parameters": {
+    "iterations": 400,
+    "depth": 5,
+    "learning_rate": 0.05,
+    "l2_leaf_reg": 5,
+    "random_strength": 1,
+    "random_seed": 42
+  },
+  "selection_note": "Fixed after training-only optimization: simpler near-best configuration. Existing test split has already been consulted; final comparison is a follow-up, not independent external validation."
+}

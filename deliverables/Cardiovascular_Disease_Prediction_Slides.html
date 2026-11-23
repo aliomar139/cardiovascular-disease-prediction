@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="An academic presentation on predicting the supplied cardiovascular label from routine examination records.">
+  <title>Cardiovascular disease prediction | Lebanese University</title>
+  <style>
+    /* Hallmark · genre: academic project talk · tone: clear and measured · anchor: deep pine · structure: title → question → evidence → limits */
+    :root {
+      --color-paper: #f4f1e8;
+      --color-paper-2: #e8e3d7;
+      --color-paper-3: #ded8ca;
+      --color-ink: #19332f;
+      --color-muted: #5d6b64;
+      --color-rule: #c9c7b8;
+      --color-accent: #bd5b3b;
+      --color-focus: #8f402a;
+      --color-white: #fbfaf5;
+      --color-dark: #173632;
+      --color-positive: #39766a;
+      --color-negative: #c47a59;
+      --font-display: Cambria, Georgia, serif;
+      --font-body: "Segoe UI", Arial, sans-serif;
+      --slide-gutter: clamp(24px, 4.7vw, 68px);
+    }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: var(--color-paper-2); color: var(--color-ink); }
+    body { display: grid; place-items: center; font-family: var(--font-body); }
+    button { font: inherit; }
+    .deck {
+      position: relative; width: min(calc(100vw - 24px), calc((100svh - 24px) * 16 / 9));
+      height: min(calc(100svh - 24px), calc((100vw - 24px) * 9 / 16));
+      overflow: hidden; background: var(--color-paper); box-shadow: 0 18px 54px #19332f20;
+    }
+    .slide {
+      position: absolute; inset: 0; display: none; flex-direction: column; overflow: hidden;
+      padding: clamp(24px, 4.4vw, 64px) var(--slide-gutter) clamp(78px, 6vw, 90px);
+      background: var(--color-paper); isolation: isolate;
+    }
+    .slide.active { display: flex; }
+    .slide::after { content: ""; position: absolute; z-index: -1; right: -9%; bottom: -45%; width: 48%; height: 75%; border-top: 1px solid var(--color-rule); transform: rotate(-27deg); pointer-events: none; }
+    .slide.dark { background: var(--color-dark); color: var(--color-paper); }
+    .slide.dark::after { border-color: #ffffff36; }
+    .slide-head { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--color-rule); }
+    .dark .slide-head { border-color: #ffffff48; }
+    .kicker, .folio, .eyebrow { font-size: clamp(10px, .9vw, 13px); letter-spacing: .13em; text-transform: uppercase; font-weight: 700; }
+    .kicker, .eyebrow { color: var(--color-accent); }
+    .folio { color: var(--color-muted); font-variant-numeric: tabular-nums; letter-spacing: .05em; }
+    .dark .folio { color: #c7d1c8; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing: -.025em; }
+    h1 { font-size: clamp(40px, 5.9vw, 82px); line-height: .99; max-width: 10ch; margin: 20px 0; }
+    h2 { font-size: clamp(30px, 3.65vw, 54px); line-height: 1.04; max-width: 19ch; margin: 15px 0 22px; }
+    h3 { font-size: clamp(19px, 1.85vw, 28px); line-height: 1.12; margin-bottom: 8px; }
+    p, li { font-size: clamp(14px, 1.34vw, 20px); line-height: 1.42; }
+    .small { font-size: clamp(12px, 1.02vw, 15px); line-height: 1.4; }
+    .muted { color: var(--color-muted); }
+    .slide-body { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
+    .source { flex-shrink: 0; margin: 12px 0 0; color: var(--color-muted); font-size: clamp(9px, .72vw, 11px); line-height: 1.25; }
+    .dark .source { color: #c7d1c8; }
+    .cover-layout { display: grid; grid-template-columns: 1fr .86fr; align-items: center; gap: 5vw; height: 100%; }
+    .cover-copy { max-width: 640px; }
+    .cover h1 { max-width: 8ch; margin: 20px 0 24px; }
+    .cover .subtitle { max-width: 38ch; color: #d3ddd3; font-size: clamp(15px, 1.5vw, 21px); }
+    .author-block { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 28px; margin-top: 38px; padding-top: 18px; border-top: 1px solid #ffffff40; max-width: 520px; }
+    .author-block span { display: block; color: #c7d1c8; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 5px; }
+    .author-block strong { font-size: clamp(13px, 1.15vw, 16px); font-weight: 600; }
+    .cover-art { width: 100%; max-height: 78%; }
+    .cover-art .ring { fill: none; stroke: #ffffff35; stroke-width: 1; }
+    .cover-art .wave { fill: none; stroke: #d57a58; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+    .cover-art .dot { fill: #f4f1e8; }
+    .cover-score { display: flex; align-items: baseline; gap: 12px; margin-top: 12px; color: #d3ddd3; }
+    .cover-score b { color: var(--color-paper); font: 52px/1 var(--font-display); }
+    .split { display: grid; grid-template-columns: .92fr 1.08fr; align-items: center; gap: clamp(24px, 4.8vw, 66px); }
+    .split.reverse { grid-template-columns: 1.08fr .92fr; }
+    .pitch-copy p { max-width: 47ch; }
+    .diagram { min-height: 270px; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 22px; background: var(--color-white); border: 1px solid var(--color-rule); }
+    .diagram-node { flex: 1; min-width: 0; padding: 20px 14px; border: 1px solid var(--color-rule); background: var(--color-paper); text-align: center; }
+    .diagram-node strong { display: block; font: 22px/1.1 var(--font-display); }
+    .diagram-node span { display: block; margin-top: 8px; color: var(--color-muted); font-size: 13px; }
+    .diagram-arrow { flex: 0 0 34px; color: var(--color-accent); text-align: center; font-size: 22px; }
+    .scope-note { margin-top: 18px; padding: 12px 16px; border-left: 3px solid var(--color-accent); background: #eee5d8; font-size: 13px; }
+    .data-grid { display: grid; grid-template-columns: .82fr 1.18fr; gap: clamp(28px, 5vw, 72px); align-items: center; }
+    .stat-pair { display: flex; gap: clamp(22px, 4vw, 52px); align-items: flex-end; flex-wrap: wrap; }
+    .big-number { color: var(--color-accent); font: clamp(42px, 6.5vw, 88px)/.96 var(--font-display); letter-spacing: -.055em; font-variant-numeric: tabular-nums; }
+    .label { display: block; margin-top: 7px; color: var(--color-muted); font-size: clamp(11px, .96vw, 14px); }
+    .balance { margin-top: 24px; padding: 20px 22px; background: var(--color-white); border: 1px solid var(--color-rule); }
+    .balance-track { display: flex; height: 22px; overflow: hidden; margin: 13px 0 8px; background: var(--color-paper-2); }
+    .balance-track .negative { width: 50.03%; background: var(--color-dark); }
+    .balance-track .positive { flex: 1; background: var(--color-accent); }
+    .balance-labels { display: flex; justify-content: space-between; color: var(--color-muted); font-size: 12px; }
+    .feature-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+    .feature-chips span { padding: 7px 10px; border: 1px solid var(--color-rule); background: var(--color-white); color: var(--color-ink); font-size: 12px; }
+    .clean-grid { display: grid; grid-template-columns: 1fr .76fr; align-items: center; gap: 54px; }
+    .clean-steps { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+    .clean-steps li { min-height: 88px; padding: 14px; border-top: 2px solid var(--color-accent); background: var(--color-white); font-size: 13px; }
+    .clean-steps b { display: block; margin-bottom: 6px; font-size: 14px; }
+    .audit-card { padding: 24px; background: var(--color-dark); color: var(--color-paper); }
+    .audit-card .big-number { color: #e39573; }
+    .audit-card p { margin: 14px 0 0; font-size: 14px; }
+    .split-visual { display: grid; grid-template-columns: 4fr 1fr; height: 46px; margin: 18px 0 12px; overflow: hidden; border: 1px solid var(--color-rule); }
+    .split-visual div { display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+    .train-block { background: var(--color-dark); color: var(--color-paper); }
+    .test-block { background: #e6ad91; color: var(--color-ink); }
+    .folds { display: grid; grid-template-columns: repeat(5,1fr); gap: 6px; margin: 16px 0 10px; }
+    #slide-5 .folds { margin: 10px 0 8px; }
+    #slide-5 .warning-strip { margin-top: 10px; }
+    .folds span { height: 18px; background: var(--color-paper-3); }
+    .folds span:first-child { background: var(--color-accent); }
+    .warning-strip { margin-top: 18px; padding: 10px 14px; background: #eee5d8; border-left: 3px solid var(--color-accent); color: var(--color-ink); font-size: 12px; }
+    .model-grid { display: grid; grid-template-columns: repeat(6,1fr); gap: 12px; align-content: center; }
+    .model-card { grid-column: span 2; min-height: 200px; padding: 16px; border: 1px solid var(--color-rule); background: var(--color-white); }
+    .model-card:nth-child(4) { grid-column: 2 / span 2; }
+    .model-card:nth-child(5) { grid-column: 4 / span 2; }
+    .model-card h3 { font-size: 17px; color: var(--color-accent); }
+    .model-card p { margin: 8px 0 0; color: var(--color-muted); font-size: 13px; }
+    .mini-viz { height: 55px; display: flex; align-items: center; justify-content: center; gap: 6px; margin: 3px 0 9px; }
+    .mini-viz svg { display: block; width: 100%; height: 52px; overflow: visible; }
+    .mini-viz svg path, .mini-viz svg line { fill: none; stroke: var(--color-dark); stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
+    .mini-viz svg circle, .mini-viz svg rect { fill: var(--color-paper); stroke: var(--color-accent); stroke-width: 2; }
+    .mini-viz .node { width: 13px; height: 13px; border: 2px solid var(--color-dark); border-radius: 50%; background: var(--color-paper); }
+    .mini-viz .line { width: 24px; height: 2px; background: var(--color-rule); }
+    .mini-viz .branch { display: grid; gap: 8px; }
+    .mini-viz .branch i { display: block; width: 15px; height: 10px; background: var(--color-paper-3); border: 1px solid var(--color-muted); }
+    .tune-layout { display: grid; grid-template-columns: 1.1fr .9fr; gap: 30px; align-items: stretch; }
+    .search-panel { padding: 20px; border: 1px solid var(--color-rule); background: var(--color-white); }
+    .search-step { display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--color-rule); }
+    .search-step:last-child { border: 0; }
+    .search-step b { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--color-dark); color: var(--color-paper); font: 17px var(--font-display); }
+    .search-step p { margin: 0; font-size: 13px; }
+    .candidate-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+    .candidate { padding: 12px; background: var(--color-paper); border-top: 2px solid var(--color-rule); }
+    .candidate.selected { border-color: var(--color-accent); }
+    .candidate strong { display: block; font: 19px var(--font-display); }
+    .candidate span { display: block; color: var(--color-muted); font-size: 11px; margin-top: 5px; }
+    .other-note { margin: 12px 0 0; color: var(--color-muted); font-size: 11px; line-height: 1.35; }
+    .drop-note { padding: 18px; background: var(--color-dark); color: var(--color-paper); }
+    .drop-note h3 { color: #e39573; }
+    .drop-note p { font-size: 13px; margin-bottom: 10px; }
+    .drop-note .metric-line { padding-top: 9px; border-top: 1px solid #ffffff3c; color: #d3ddd3; font-size: 11px; }
+    .selected-label { display: inline-block; margin: 0 0 7px; color: var(--color-accent); font-size: 10px; letter-spacing: .08em; font-weight: 800; text-transform: uppercase; }
+    .chart-layout { display: grid; grid-template-columns: .7fr 1.3fr; gap: 42px; align-items: center; }
+    .chart-intro p { max-width: 34ch; }
+    .chart { padding: 18px 22px; background: var(--color-white); border: 1px solid var(--color-rule); }
+    .chart-row { display: grid; grid-template-columns: 145px 1fr 58px; gap: 12px; align-items: center; margin: 9px 0; font-size: 12px; }
+    .chart-row .track { height: 14px; background: var(--color-paper-2); }
+    .chart-row .fill { height: 100%; width: var(--value); background: #7e8b82; }
+    .chart-row.best .fill { background: var(--color-accent); }
+    .chart-row strong { text-align: right; font-variant-numeric: tabular-nums; }
+    .chart-axis { display: flex; justify-content: space-between; padding-left: 157px; color: var(--color-muted); font-size: 10px; }
+    .metric-table { width: 100%; border-collapse: collapse; background: var(--color-white); font-size: clamp(10px, .88vw, 13px); font-variant-numeric: tabular-nums; }
+    .metric-table th { padding: 10px 8px; text-align: left; color: var(--color-muted); border-bottom: 2px solid var(--color-ink); }
+    .metric-table td { padding: 10px 8px; border-bottom: 1px solid var(--color-rule); white-space: nowrap; }
+    .metric-table td:first-child { font-weight: 650; }
+    .metric-table tr.best td { background: #eee5d8; font-weight: 700; }
+    .threshold-compare { width: 100%; border-collapse: collapse; background: var(--color-white); font-size: clamp(13px, 1.15vw, 17px); font-variant-numeric: tabular-nums; }
+    .threshold-compare th, .threshold-compare td { padding: 14px 18px; text-align: left; border-bottom: 1px solid var(--color-rule); }
+    .threshold-compare th { color: var(--color-muted); border-bottom: 2px solid var(--color-ink); }
+    .threshold-compare td:first-child { font-weight: 650; }
+    .threshold-note { margin-top: 18px; padding: 14px 18px; border-left: 3px solid var(--color-accent); background: #eee5d8; font-size: clamp(13px, 1.1vw, 16px); line-height: 1.4; }
+    .matrix-layout { display: grid; grid-template-columns: 1fr .8fr; gap: 40px; align-items: center; }
+    .matrix { display: grid; grid-template-columns: 120px 1fr 1fr; grid-template-rows: 40px 1fr 1fr; gap: 5px; max-width: 620px; }
+    .matrix .axis { display: grid; place-items: center; color: var(--color-muted); font-size: 12px; font-weight: 700; }
+    .matrix .cell { min-height: 102px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; background: #dce9e3; }
+    .matrix .cell.correct { background: var(--color-dark); color: var(--color-paper); }
+    .matrix .cell.error { background: #e7b59c; color: var(--color-ink); }
+    .matrix .cell b { font: 26px var(--font-display); font-variant-numeric: tabular-nums; }
+    .matrix .cell span { margin-top: 5px; font-size: 12px; }
+    .matrix-notes { display: grid; gap: 9px; }
+    .matrix-notes p { margin: 0; padding: 11px 13px; border-left: 3px solid var(--color-accent); background: var(--color-white); font-size: 12px; }
+    .importance-layout { display: grid; grid-template-columns: .72fr 1.28fr; gap: 46px; align-items: center; }
+    .importance-bars { display: grid; gap: 12px; padding: 20px 24px; border: 1px solid var(--color-rule); background: var(--color-white); }
+    .importance-row { display: grid; grid-template-columns: 150px 1fr 54px; gap: 12px; align-items: center; font-size: 12px; }
+    .importance-row .track { height: 13px; background: var(--color-paper-2); }
+    .importance-row .fill { height: 100%; width: var(--value); background: var(--color-accent); }
+    .importance-row:not(:first-child) .fill { background: #7e8b82; }
+    .importance-row b { text-align: right; font-variant-numeric: tabular-nums; }
+    .caveat { margin-top: 18px; padding: 12px 15px; background: #eee5d8; border-left: 3px solid var(--color-accent); font-size: 12px; }
+    .conclusion-layout { display: grid; grid-template-columns: 1.05fr .95fr; gap: 50px; align-items: center; }
+    .closing-line { font: clamp(29px, 4.2vw, 58px)/1.08 var(--font-display); max-width: 14ch; }
+    .closing-line em { color: var(--color-accent); font-style: normal; }
+    .limit-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--color-rule); }
+    .limit-list li { padding: 12px 0; border-bottom: 1px solid var(--color-rule); font-size: 13px; }
+    .controls { position: fixed; z-index: 10; left: 50%; bottom: 4px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: var(--color-dark); color: var(--color-paper); box-shadow: 0 4px 18px #19332f35; }
+    .controls button { display: grid; place-items: center; width: 40px; height: 34px; border: 1px solid #c7d1c8; border-radius: 2px; background: transparent; color: inherit; cursor: pointer; font-size: 18px; }
+    .controls button:hover:not(:disabled) { background: #315149; }
+    .controls button:focus-visible { outline: 3px solid #e1a889; outline-offset: 3px; }
+    .controls button:disabled { opacity: .42; cursor: default; }
+    #counter { min-width: 62px; text-align: center; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .key-hint { position: fixed; right: 16px; bottom: 20px; color: var(--color-muted); font-size: 11px; }
+    @media (max-width: 760px) {
+      :root { --slide-gutter: 20px; }
+      .deck { width: calc(100vw - 12px); height: calc(100svh - 24px); }
+      .slide { padding: 20px 20px 64px; }
+      .cover-layout, .split, .split.reverse, .data-grid, .clean-grid, .tune-layout, .chart-layout, .matrix-layout, .importance-layout, .conclusion-layout { grid-template-columns: 1fr; gap: 14px; }
+      .cover-art { position: absolute; width: 38%; height: 38%; right: 8px; bottom: 12px; opacity: .42; }
+      .cover-copy { align-self: start; }
+      .author-block { margin-top: 20px; }
+      h1 { font-size: clamp(34px, 9vw, 54px); }
+      h2 { font-size: clamp(25px, 6.4vw, 38px); margin: 10px 0 12px; }
+      p, li { font-size: clamp(11px, 2.7vw, 14px); }
+      .slide-body { justify-content: flex-start; padding-top: 8px; }
+      .diagram { min-height: 130px; padding: 9px; gap: 5px; }
+      .diagram-node { padding: 10px 6px; }
+      .diagram-node strong { font-size: 14px; }
+      .diagram-node span { font-size: 10px; }
+      .diagram-arrow { flex-basis: 19px; font-size: 16px; }
+      .data-grid { display: grid; align-content: start; }
+      .big-number { font-size: clamp(36px, 10vw, 60px); }
+      .feature-chips { gap: 5px; margin-top: 10px; }
+      .feature-chips span { padding: 5px 7px; font-size: 10px; }
+      .clean-steps { gap: 6px; }
+      .clean-steps li { min-height: 60px; padding: 8px; font-size: 10px; }
+      .clean-steps b { font-size: 11px; margin-bottom: 3px; }
+      .audit-card { padding: 12px; }
+      .audit-card p { font-size: 11px; }
+      .model-grid { grid-template-columns: repeat(2,1fr); gap: 6px; }
+      .model-card, .model-card:nth-child(4), .model-card:nth-child(5) { grid-column: auto; min-height: 120px; padding: 9px; }
+      .model-card h3 { font-size: 13px; margin: 0; }
+      .model-card p { font-size: 10px; margin-top: 4px; }
+      .mini-viz { height: 26px; margin: 0 0 4px; }
+      .mini-viz svg { height: 25px; }
+      .search-step { grid-template-columns: 30px 1fr; gap: 7px; padding: 6px 0; }
+      .search-step b { width: 25px; height: 25px; font-size: 13px; }
+      .search-step p { font-size: 10px; }
+      .search-panel, .drop-note { padding: 10px; }
+      .candidate-compare { margin-top: 6px; gap: 5px; }
+      .candidate { padding: 7px; }
+      .candidate strong { font-size: 15px; }
+      .candidate span, .drop-note p, .drop-note .metric-line { font-size: 9px; }
+      .drop-note h3 { font-size: 14px; }
+      .chart { padding: 9px; }
+      .chart-row { grid-template-columns: 104px 1fr 45px; gap: 6px; margin: 6px 0; font-size: 9px; }
+      .chart-axis { padding-left: 110px; font-size: 8px; }
+      .metric-table { font-size: 8px; }
+      .metric-table th, .metric-table td { padding: 5px 3px; }
+      .threshold-compare { font-size: 11px; }
+      .threshold-compare th, .threshold-compare td { padding: 9px 8px; }
+      .threshold-note { margin-top: 10px; padding: 9px 11px; font-size: 10px; }
+      .matrix { grid-template-columns: 77px 1fr 1fr; grid-template-rows: 24px 1fr 1fr; gap: 3px; }
+      .matrix .cell { min-height: 62px; }
+      .matrix .cell b { font-size: 18px; }
+      .matrix .cell span, .matrix .axis { font-size: 9px; }
+      .matrix-notes { grid-template-columns: 1fr 1fr; gap: 5px; }
+      .matrix-notes p { padding: 6px; font-size: 9px; }
+      .importance-bars { gap: 6px; padding: 9px; }
+      .importance-row { grid-template-columns: 98px 1fr 40px; gap: 6px; font-size: 9px; }
+      .caveat { margin-top: 8px; padding: 7px; font-size: 9px; }
+      .limit-list li { padding: 7px 0; font-size: 10px; }
+      .key-hint { display: none; }
+    }
+    @media (max-height: 650px) and (min-width: 761px) {
+      .deck { width: min(calc(100vw - 24px), calc((100svh - 24px) * 16 / 9)); height: calc(100svh - 24px); }
+      .slide { padding-top: 22px; padding-bottom: 72px; }
+      h2 { font-size: clamp(25px, 3vw, 38px); margin: 9px 0 13px; }
+      .slide-body { justify-content: flex-start; padding-top: 8px; }
+      .model-card { min-height: 150px; }
+      .matrix .cell { min-height: 80px; }
+      .source { margin-top: 6px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
+    @media print {
+      @page { size: 13.333333in 7.5in; margin: 0; }
+      html, body { width: 13.333333in; height: auto; overflow: visible; background: var(--color-paper); }
+      body { display: block; }
+      .deck { width: auto; height: auto; overflow: visible; box-shadow: none; }
+      .slide, .slide.active { position: relative; display: flex !important; width: 13.333333in; height: 7.5in; padding: .55in .7in; page-break-after: always; break-after: page; box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .slide:last-child { page-break-after: auto; break-after: auto; }
+      .controls, .key-hint { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="deck" aria-label="Cardiovascular disease prediction presentation">
+    <section class="slide dark cover active" id="slide-1" aria-label="Project title">
+      <div class="cover-layout">
+        <div class="cover-copy">
+          <div class="eyebrow">Lebanese University · course project</div>
+          <h1>Cardiovascular disease prediction</h1>
+          <p class="subtitle">Can routine examination records help separate two labels already present in the data?</p>
+          <div class="author-block">
+            <div><span>Prepared by</span><strong>Ali Omar</strong></div>
+            <div><span>Professor</span><strong>Hussein Kanaan</strong></div>
+            <div><span>University</span><strong>Lebanese University</strong></div>
+            <div><span>Project</span><strong>Machine learning classification</strong></div>
+          </div>
+        </div>
+        <svg class="cover-art" viewBox="0 0 480 420" role="img" aria-label="A pulse line crossing a field of measurement points">
+          <circle class="ring" cx="250" cy="205" r="165"/><circle class="ring" cx="250" cy="205" r="120"/><circle class="ring" cx="250" cy="205" r="75"/>
+          <path class="wave" d="M35 218h92l27-50 37 105 40-158 37 115 24-47 25 35h128"/>
+          <circle class="dot" cx="166" cy="168" r="5"/><circle class="dot" cx="231" cy="115" r="5"/><circle class="dot" cx="292" cy="230" r="5"/><circle class="dot" cx="343" cy="198" r="5"/>
+        </svg>
+      </div>
+    </section>
+
+    <section class="slide" id="slide-2" aria-label="Problem pitch">
+      <header class="slide-head"><span class="kicker">The question</span><span class="folio">02 / 14</span></header>
+      <div class="slide-body split">
+        <div class="pitch-copy">
+          <h2>Can routine measures separate the two labels?</h2>
+          <p>Each row has examination and lifestyle fields, plus a recorded `cardio` value. We train classifiers to estimate whether that value is 0 or 1.</p>
+          <p>The model returns a probability. At the project’s 0.5 cutoff, it assigns a class.</p>
+          <div class="scope-note">This project predicts the dataset’s supplied label. It does not forecast a future event or make a diagnosis.</div>
+        </div>
+        <div class="diagram" aria-label="Twelve input fields go into five classifiers, which estimate the probability of class one">
+          <div class="diagram-node"><strong>12 fields</strong><span>Measurements and lifestyle</span></div>
+          <div class="diagram-arrow" aria-hidden="true">→</div>
+          <div class="diagram-node"><strong>5 models</strong><span>Fit on the same records</span></div>
+          <div class="diagram-arrow" aria-hidden="true">→</div>
+          <div class="diagram-node"><strong>p(class 1)</strong><span>Probability, then label</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" id="slide-3" aria-label="Dataset">
+      <header class="slide-head"><span class="kicker">The data</span><span class="folio">03 / 14</span></header>
+      <div class="slide-body data-grid">
+        <div>
+          <div class="big-number">70,000</div><span class="label">records in the source CSV</span>
+          <div class="big-number" style="margin-top:20px">13</div><span class="label">columns, including ID and target</span>
+          <div class="feature-chips"><span>Age</span><span>Blood pressure</span><span>Height / weight</span><span>Cholesterol</span><span>Glucose</span><span>Smoking</span><span>Alcohol</span><span>Activity</span><span>Gender</span></div>
+        </div>
+        <div>
+          <h2>The two labels are almost evenly represented</h2>
+          <p>After preparation, 12 fields enter the models. The record ID, source-row number, profile group, and target stay out of the predictors.</p>
+          <div class="balance" role="img" aria-label="Class 0: 35,021 records. Class 1: 34,979 records.">
+            <strong>Recorded target counts</strong>
+            <div class="balance-track"><div class="negative"></div><div class="positive"></div></div>
+            <div class="balance-labels"><span>Class 0 · 35,021</span><span>Class 1 · 34,979</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="source">The local files do not document the source population or gender-code meanings.</p>
+    </section>
+
+    <section class="slide" id="slide-4" aria-label="Data preparation">
+      <header class="slide-head"><span class="kicker">Preparation</span><span class="folio">04 / 14</span></header>
+      <div class="slide-body clean-grid">
+        <div>
+          <h2>Keep the records; mask suspect measurements</h2>
+          <ul class="clean-steps">
+            <li><b>Check codes</b>Unexpected category values become missing.</li>
+            <li><b>Check measurements</b>Nonpositive values are masked.</li>
+            <li><b>Check pressure pairs</b>Both values are masked if diastolic is at least systolic.</li>
+            <li><b>Apply project bounds</b>Screen pressure, height, and weight values.</li>
+            <li><b>Derive two fields</b>Convert age to years and calculate BMI.</li>
+            <li><b>Keep valid labels</b>All 70,000 target values are valid.</li>
+          </ul>
+        </div>
+        <div class="audit-card">
+          <div class="big-number">1,348</div>
+          <p>records had one or more predictor values changed during cleaning.</p>
+          <p class="small">Imputation happens later, inside each model’s training pipeline.</p>
+        </div>
+      </div>
+      <p class="source">Pressure, height, and weight bounds are project screening assumptions, not clinical reference ranges.</p>
+    </section>
+
+    <section class="slide" id="slide-5" aria-label="Profiles and data leakage">
+      <header class="slide-head"><span class="kicker">Preventing data leakage</span><span class="folio">05 / 14</span></header>
+      <div class="slide-body split">
+        <div>
+          <h2>Matching feature profiles stay together</h2>
+          <p>When records have identical prepared predictor values, the split keeps that profile group on one side.</p>
+          <p class="small muted">The same rule applies to the train/test split and the cross-validation folds.</p>
+        </div>
+        <div class="diagram" aria-label="Matching feature profiles are grouped and assigned to one partition">
+          <div class="diagram-node"><strong>Same profile</strong><span>Identical prepared feature values</span></div>
+          <div class="diagram-arrow" aria-hidden="true">?</div>
+          <div class="diagram-node"><strong>One group</strong><span>Matching rows stay together</span></div>
+          <div class="diagram-arrow" aria-hidden="true">?</div>
+          <div class="diagram-node"><strong>One partition</strong><span>Train, test, or one fold</span></div>
+        </div>
+      </div>
+      <p class="source">This reduces leakage from matching profiles. It does not prove matching rows belong to the same person.</p>
+    </section>
+
+    <section class="slide" id="slide-6" aria-label="Train test split and cross validation">
+      <header class="slide-head"><span class="kicker">How we compared models</span><span class="folio">06 / 14</span></header>
+      <div class="slide-body split">
+        <div>
+          <h2>One saved split for every model</h2>
+          <div class="stat-pair">
+            <div><div class="big-number">55,999</div><span class="label">training records</span></div>
+            <div><div class="big-number">14,001</div><span class="label">test records</span></div>
+          </div>
+          <div class="split-visual" role="img" aria-label="80 percent training data and 20 percent test data"><div class="train-block">Training · 80%</div><div class="test-block">Test · 20%</div></div>
+          <p class="small muted">The test records stay outside cross-validation and are shared by all five models.</p>
+        </div>
+        <div>
+          <h3>Five folds inside the training set</h3>
+          <p>Each round trains on four parts and scores the fifth. The held-out part rotates, so every training record gets a validation turn.</p>
+          <div class="folds" aria-label="Five cross-validation folds"><span></span><span></span><span></span><span></span><span></span></div>
+          <p class="small muted">Matching prepared profiles stay together within splits and folds to reduce duplicate-profile leakage.</p>
+        </div>
+      </div>
+      <div class="warning-strip">The test set was consulted during earlier project experiments. Treat these scores as follow-up comparisons, not independent validation.</div>
+    </section>
+
+    <section class="slide" id="slide-7" aria-label="Five classifier families">
+      <header class="slide-head"><span class="kicker">The models</span><span class="folio">07 / 14</span></header>
+      <div class="slide-body">
+        <h2>Five models, five ways to learn patterns</h2>
+        <div class="model-grid">
+          <article class="model-card"><div class="mini-viz" aria-hidden="true"><svg viewBox="0 0 160 52"><path d="M18 42h126M22 42c18 0 24-28 55-28s38 28 61 28"/><line x1="22" y1="42" x2="22" y2="8"/></svg></div><h3>Logistic Regression</h3><p>Combines inputs into a weighted score, then turns it into a probability. A simple baseline.</p></article>
+          <article class="model-card"><div class="mini-viz" aria-hidden="true"><svg viewBox="0 0 160 52"><path d="M80 8v12M80 20L42 38M80 20l38 18"/><circle cx="80" cy="8" r="5"/><rect x="34" y="36" width="16" height="9"/><rect x="110" y="36" width="16" height="9"/></svg></div><h3>Decision Tree</h3><p>Asks feature-threshold questions in sequence. One tree is easy to inspect, but can be unstable.</p></article>
+          <article class="model-card"><div class="mini-viz" aria-hidden="true"><svg viewBox="0 0 160 52"><path d="M30 10v13M22 23l-9 11M38 23l9 11M80 10v13M72 23l-9 11M88 23l9 11M130 10v13M122 23l-9 11M138 23l9 11M13 43h134"/><circle cx="30" cy="9" r="4"/><circle cx="80" cy="9" r="4"/><circle cx="130" cy="9" r="4"/></svg></div><h3>Random Forest</h3><p>Averages many trees trained on different records and feature subsets.</p></article>
+          <article class="model-card"><div class="mini-viz" aria-hidden="true"><svg viewBox="0 0 160 52"><rect x="10" y="18" width="28" height="22"/><path d="M40 29h22m0 0-6-6m6 6-6 6M68 18h28v22H68zM98 29h22m0 0-6-6m6 6-6 6"/><rect x="124" y="18" width="26" height="22"/></svg></div><h3>XGBoost</h3><p>Adds trees one by one. Each new tree tries to correct the errors left so far.</p></article>
+          <article class="model-card"><div class="mini-viz" aria-hidden="true"><svg viewBox="0 0 160 52"><rect x="10" y="18" width="28" height="22"/><path d="M40 29h22m0 0-6-6m6 6-6 6M68 18h28v22H68zM98 29h22m0 0-6-6m6 6-6 6"/><rect x="124" y="18" width="26" height="22"/><circle cx="82" cy="29" r="4"/></svg></div><h3>CatBoost</h3><p>Also adds trees in sequence and handles categorical fields within the model.</p></article>
+        </div>
+      </div>
+    </section>
+
+
+
+    <section class="slide" id="slide-8" aria-label="How models represent features">
+      <header class="slide-head"><span class="kicker">Preparing model inputs</span><span class="folio">08 / 14</span></header>
+      <div class="slide-body tune-layout">
+        <div class="search-panel">
+          <h2>The same fields can be represented differently</h2>
+          <div class="search-step"><b>1</b><p><strong>Logistic Regression:</strong> median-fill and standardize continuous fields; mode-fill ordinal/binary fields; one-hot encode gender.</p></div>
+          <div class="search-step"><b>2</b><p><strong>Decision Tree, Random Forest, XGBoost:</strong> use the same imputation and gender encoding, without scaling.</p></div>
+          <div class="search-step"><b>3</b><p><strong>CatBoost:</strong> treats gender, smoking, alcohol, and activity as categorical fields. Cholesterol and glucose stay ordinal numeric.</p></div>
+        </div>
+        <aside class="drop-note">
+          <h3>Why scale only one model?</h3>
+          <p>Logistic Regression learns coefficients, so feature magnitudes affect its fitting. Standardization puts continuous fields on comparable scales.</p>
+          <p>Tree models split at feature cutoffs, so their splits do not require standardized values.</p>
+          <div class="metric-line">CatBoost handles its categorical fields and numeric missing values within the model.</div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="slide" id="slide-9" aria-label="Cross-validation ROC-AUC comparison">
+      <header class="slide-head"><span class="kicker">Training folds</span><span class="folio">09 / 14</span></header>
+      <div class="slide-body chart-layout">
+        <div class="chart-intro"><h2>CatBoost ranked first, by a small margin</h2><p>Mean ROC-AUC across the same five training folds. Higher values mean better ranking of positive records above negative ones.</p><p class="small muted">CatBoost’s lead over XGBoost was 0.00473.</p></div>
+        <div class="chart" role="img" aria-label="Mean cross-validation ROC-AUC: Logistic Regression 0.78770; Decision Tree 0.78986; Random Forest 0.79589; XGBoost 0.79722; CatBoost 0.80196.">
+          <div class="chart-row best"><span>CatBoost</span><div class="track"><div class="fill" style="--value:91.3%"></div></div><strong>0.80196</strong></div>
+          <div class="chart-row"><span>XGBoost</span><div class="track"><div class="fill" style="--value:77.8%"></div></div><strong>0.79722</strong></div>
+          <div class="chart-row"><span>Random Forest</span><div class="track"><div class="fill" style="--value:74%"></div></div><strong>0.79589</strong></div>
+          <div class="chart-row"><span>Decision Tree</span><div class="track"><div class="fill" style="--value:56.8%"></div></div><strong>0.78986</strong></div>
+          <div class="chart-row"><span>Logistic Regression</span><div class="track"><div class="fill" style="--value:50.6%"></div></div><strong>0.78770</strong></div>
+          <div class="chart-axis"><span>0.770</span><span>0.785</span><span>0.805 ROC-AUC</span></div>
+        </div>
+      </div>
+      <p class="source">Cross-validation summarizes performance across training folds. It helps choose settings without using the test records for each trial.</p>
+    </section>
+
+    <section class="slide" id="slide-10" aria-label="Test metrics">
+      <header class="slide-head"><span class="kicker">Test set · cutoff 0.5</span><span class="folio">10 / 14</span></header>
+      <div class="slide-body">
+        <h2>Different scores answer different questions</h2>
+        <table class="metric-table">
+          <thead><tr><th>Model</th><th>ROC-AUC</th><th>Accuracy</th><th>Class 0 recall</th><th>Class 1 precision</th><th>Class 1 recall</th><th>Class 1 F1</th></tr></thead>
+          <tbody>
+            <tr><td>Logistic Regression</td><td>0.78917</td><td>72.72%</td><td>77.76%</td><td>75.24%</td><td>67.68%</td><td>71.26%</td></tr>
+            <tr><td>Decision Tree</td><td>0.79306</td><td>72.74%</td><td><strong>79.30%</strong></td><td><strong>76.15%</strong></td><td>66.18%</td><td>70.82%</td></tr>
+            <tr><td>Random Forest</td><td>0.79843</td><td>73.32%</td><td>76.95%</td><td>75.12%</td><td>69.70%</td><td>72.31%</td></tr>
+            <tr><td>XGBoost</td><td>0.79956</td><td>73.54%</td><td>77.70%</td><td>75.65%</td><td>69.37%</td><td>72.37%</td></tr>
+            <tr class="best"><td>CatBoost</td><td>0.80415</td><td>73.89%</td><td>77.64%</td><td>75.80%</td><td><strong>70.13%</strong></td><td><strong>72.85%</strong></td></tr>
+          </tbody>
+        </table>
+        <p class="small muted" style="margin:14px 0 0">ROC-AUC measures ranking across thresholds. The other columns use the 0.5 cutoff. Class 0 recall is specificity.</p>
+      </div>
+      <p class="source">The original test split had been consulted during earlier experiments; these numbers are follow-up results.</p>
+    </section>
+
+    <section class="slide" id="slide-11" aria-label="Threshold comparison">
+      <header class="slide-head"><span class="kicker">Choosing a class cutoff</span><span class="folio">11 / 14</span></header>
+      <div class="slide-body">
+        <h2>A lower cutoff catches more positives</h2>
+        <p class="small muted">Scores at or above the cutoff are predicted as class 1. The same CatBoost scores are used in both columns.</p>
+        <table class="threshold-compare">
+          <thead><tr><th>Measure</th><th>Cutoff 0.50</th><th>Cutoff 0.37</th></tr></thead>
+          <tbody>
+            <tr><td>Accuracy</td><td>73.89%</td><td>71.77%</td></tr>
+            <tr><td>Precision</td><td>75.80%</td><td>67.97%</td></tr>
+            <tr><td>Recall</td><td>70.13%</td><td>82.28%</td></tr>
+            <tr><td>F1</td><td>0.729</td><td>0.744</td></tr>
+            <tr><td>ROC-AUC</td><td>0.80415</td><td>0.80415</td></tr>
+          </tbody>
+        </table>
+        <div class="threshold-note">At 0.37 the model catches more class 1 rows, with more false positives. It was selected to maximize F1 on training cross-validation predictions. The project keeps 0.50 as its main comparison cutoff.</div>
+      </div>
+      <p class="source">The test set was consulted in earlier experiments, so the 0.37 test scores are follow-up comparisons, not independent validation.</p>
+    </section>
+
+    <section class="slide" id="slide-12" aria-label="CatBoost confusion matrix">
+      <header class="slide-head"><span class="kicker">CatBoost · test records</span><span class="folio">12 / 14</span></header>
+      <div class="slide-body matrix-layout">
+        <div>
+          <h2>What its 0.5 predictions got right and wrong</h2>
+          <p>Rows show the model’s prediction. Columns show the actual label.</p>
+          <div class="matrix" role="table" aria-label="CatBoost confusion matrix, predicted rows and actual columns">
+            <div></div><div class="axis">Actual positive</div><div class="axis">Actual negative</div>
+            <div class="axis">Predicted positive</div><div class="cell correct"><b>4,906</b><span>TP · correct positive</span></div><div class="cell error"><b>1,566</b><span>FP · false positive</span></div>
+            <div class="axis">Predicted negative</div><div class="cell error"><b>2,090</b><span>FN · false negative</span></div><div class="cell correct"><b>5,439</b><span>TN · correct negative</span></div>
+          </div>
+        </div>
+        <div class="matrix-notes">
+          <p><strong>TP:</strong> actual positive, predicted positive.</p>
+          <p><strong>FP:</strong> actual negative, predicted positive.</p>
+          <p><strong>FN:</strong> actual positive, predicted negative.</p>
+          <p><strong>TN:</strong> actual negative, predicted negative.</p>
+          <p>Positive recall = TP ÷ (TP + FN). Specificity = TN ÷ (TN + FP).</p>
+        </div>
+      </div>
+      <p class="source">The model predicts the recorded label. These counts do not measure clinical outcomes.</p>
+    </section>
+
+    <section class="slide" id="slide-13" aria-label="CatBoost confusion matrix at 0.37 threshold">
+      <header class="slide-head"><span class="kicker">CatBoost · test records</span><span class="folio">13 / 14</span></header>
+      <div class="slide-body matrix-layout">
+        <div>
+          <h2>What its 0.37 predictions got right and wrong</h2>
+          <p>Rows show the model’s prediction. Columns show the actual label.</p>
+          <div class="matrix" role="table" aria-label="CatBoost confusion matrix at 0.37 threshold, predicted rows and actual columns">
+            <div></div><div class="axis">Actual positive</div><div class="axis">Actual negative</div>
+            <div class="axis">Predicted positive</div><div class="cell correct"><b>5,756</b><span>TP · correct positive</span></div><div class="cell error"><b>2,712</b><span>FP · false positive</span></div>
+            <div class="axis">Predicted negative</div><div class="cell error"><b>1,240</b><span>FN · false negative</span></div><div class="cell correct"><b>4,293</b><span>TN · correct negative</span></div>
+          </div>
+        </div>
+        <div class="matrix-notes">
+          <p><strong>TP:</strong> actual positive, predicted positive.</p>
+          <p><strong>FP:</strong> actual negative, predicted positive.</p>
+          <p><strong>FN:</strong> actual positive, predicted negative.</p>
+          <p><strong>TN:</strong> actual negative, predicted negative.</p>
+          <p>Compared with 0.5, the lower cutoff catches more positives and creates more false positives.</p>
+        </div>
+      </div>
+      <p class="source">Threshold 0.37 was selected from training cross-validation predictions to maximize F1. Test results are follow-up comparisons, not independent validation.</p>
+    </section>
+
+    <section class="slide" id="slide-14" aria-label="CatBoost feature importance">
+      <header class="slide-head"><span class="kicker">Inside the selected model</span><span class="folio">14 / 14</span></header>
+      <div class="slide-body importance-layout">
+        <div><h2>Pressure and age led this model’s importance scores</h2><p>CatBoost’s PredictionValuesChange score summarizes how each feature contributes to changes in its fitted predictions.</p><div class="caveat">Importance describes this fitted model. It does not show that a feature causes the label.</div></div>
+        <div class="importance-bars" role="img" aria-label="Top feature importance scores: systolic pressure 41.7 percent, age 20.6, cholesterol 11.9, diastolic pressure 7.1, BMI 4.9, weight 4.4.">
+          <div class="importance-row"><span>Systolic pressure</span><div class="track"><div class="fill" style="--value:100%"></div></div><b>41.7%</b></div>
+          <div class="importance-row"><span>Age</span><div class="track"><div class="fill" style="--value:49.4%"></div></div><b>20.6%</b></div>
+          <div class="importance-row"><span>Cholesterol</span><div class="track"><div class="fill" style="--value:28.6%"></div></div><b>11.9%</b></div>
+          <div class="importance-row"><span>Diastolic pressure</span><div class="track"><div class="fill" style="--value:17%"></div></div><b>7.1%</b></div>
+          <div class="importance-row"><span>BMI</span><div class="track"><div class="fill" style="--value:11.8%"></div></div><b>4.9%</b></div>
+          <div class="importance-row"><span>Weight</span><div class="track"><div class="fill" style="--value:10.6%"></div></div><b>4.4%</b></div>
+        </div>
+      </div>
+      <p class="source">The six displayed values come from a 12-feature model and do not sum to 100% by themselves.</p>
+    </section>
+
+
+
+
+
+
+  </main>
+  <nav class="controls" aria-label="Slide navigation">
+    <button id="previous" type="button" aria-label="Previous slide">←</button>
+    <span id="counter" aria-live="polite">01 / 14</span>
+    <button id="next" type="button" aria-label="Next slide">→</button>
+  </nav>
+  <div class="key-hint" aria-hidden="true">Use ← → keys to move</div>
+  <script>
+    const slides = [...document.querySelectorAll('.slide')];
+    const counter = document.querySelector('#counter');
+    const previous = document.querySelector('#previous');
+    const next = document.querySelector('#next');
+    let current = 0;
+    function show(index) {
+      current = Math.max(0, Math.min(slides.length - 1, index));
+      slides.forEach((slide, i) => {
+        const hidden = i !== current;
+        slide.classList.toggle('active', !hidden);
+        slide.setAttribute('aria-hidden', String(hidden));
+        slide.inert = hidden;
+      });
+      counter.textContent = `${String(current + 1).padStart(2, '0')} / ${String(slides.length).padStart(2, '0')}`;
+      previous.disabled = current === 0;
+      next.disabled = current === slides.length - 1;
+    }
+    const requested = Number(location.hash.match(/^#slide-(\d+)$/)?.[1] || 1);
+    show(requested - 1);
+    previous.addEventListener('click', () => show(current - 1));
+    next.addEventListener('click', () => show(current + 1));
+    document.addEventListener('keydown', event => {
+      if (['ArrowRight', 'PageDown'].includes(event.key)) { event.preventDefault(); show(current + 1); }
+      if (['ArrowLeft', 'PageUp'].includes(event.key)) { event.preventDefault(); show(current - 1); }
+      if (event.key === 'Home') show(0);
+      if (event.key === 'End') show(slides.length - 1);
+    });
+  </script>
+</body>
+</html>

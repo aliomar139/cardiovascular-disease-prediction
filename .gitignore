@@ -1,0 +1,25 @@
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.build/
+.optimization-cache/
+.presentation-preview/
+archive/cache/
+
+# Downloaded data, local predictions and trained models
+/cardio_train.csv
+/data/raw/
+/data/processed/
+/results/test_predictions.csv
+/models/
+
+# Private work and generated submission files
+/archive/
+/.hallmark/
+/HANDOFF.md
+/deliverables/*_Report.html
+/deliverables/*_Submission.zip
+/deliverables/model_run_package/
+/deliverables/*_Presentation.pptx

@@ -1,0 +1,56 @@
+{
+  "created_utc": "2026-11-08T19:14:55+00:00",
+  "models": [
+    "Logistic Regression",
+    "Decision Tree",
+    "Random Forest",
+    "XGBoost",
+    "CatBoost"
+  ],
+  "catboost_parameters": {
+    "iterations": 400,
+    "depth": 5,
+    "learning_rate": 0.05,
+    "l2_leaf_reg": 5,
+    "random_strength": 1,
+    "random_seed": 42
+  },
+  "threshold": 0.5,
+  "logistic_parameters": {
+    "C": 1,
+    "max_iter": 2000
+  },
+  "decision_tree_parameters": {
+    "max_depth": 8,
+    "min_samples_leaf": 100
+  },
+  "random_forest_parameters": {
+    "n_estimators": 600,
+    "max_features": "sqrt",
+    "min_samples_leaf": 20
+  },
+  "xgboost_parameters": {
+    "n_estimators": 500,
+    "max_depth": 3,
+    "learning_rate": 0.03,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "reg_lambda": 5
+  },
+  "training_rows": 55999,
+  "test_rows": 14001,
+  "cv_folds": 5,
+  "seed": 42,
+  "prepared_sha256": "3ecd2f5b464e4ed7dfc8847070cc41538e5af8a511db617b057ab237d47c7d9d",
+  "source_sha256": "d629703c8428505e46a97641817ab0c4a223a35fa4196df31e49b5036ab0e952",
+  "test_set_previously_consulted": true,
+  "scope": "Fixed five-model course comparison after prior exploratory selection; no new independent validation.",
+  "versions": {
+    "catboost": "1.2.10",
+    "xgboost": "3.4.1",
+    "scikit-learn": "1.9.1",
+    "numpy": "2.5.3",
+    "pandas": "3.0.6",
+    "joblib": "1.6.0"
+  }
+}
