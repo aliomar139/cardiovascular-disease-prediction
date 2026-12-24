@@ -110,28 +110,26 @@ def export_model(model, test):
     return {"features": pipeline.FEATURES, "trees": matches[0]}, fixture
 
 
-def flip_effect(model, test, name):
-    """Compare predictions with one yes/no answer set to no and then yes."""
+def share_lowered(model, test, name):
+    """Return the share of records whose prediction drops when a no becomes a yes."""
     probabilities = []
     for value in (0, 1):
         changed = test.copy()
         changed[name] = value
         probabilities.append(model.predict_proba(pipeline.model_inputs(changed, "CatBoost"))[:, 1])
-    difference = probabilities[1] - probabilities[0]
-    return {"share_lower": float((difference < 0).mean()), "mean_change": float(difference.mean())}
+    return float((probabilities[1] < probabilities[0]).mean())
 
 
 def export_results(model, train, test):
     predictions = pd.read_csv(pipeline.RESULTS / "test_predictions.csv")
     scores = pd.read_csv(pipeline.RESULTS / "comparison_test.csv").set_index("model")
-    validation = pd.read_csv(pipeline.RESULTS / "comparison_cv.csv").set_index("model")
     actual, selected = predictions.actual.to_numpy(), predictions["CatBoost"].to_numpy()
     grid = np.linspace(0, 1, 101)
     models = []
     for name in pipeline.MODEL_NAMES:
         fpr, tpr, _ = roc_curve(actual, predictions[name])
-        models.append({"name": name, "cv_auc": float(validation.mean_roc_auc[name]),
-                       "test_auc": float(scores.roc_auc[name]), "accuracy": float(scores.accuracy[name]),
+        models.append({"name": name, "test_auc": float(scores.roc_auc[name]),
+                       "accuracy": float(scores.accuracy[name]),
                        "tpr": [round(float(value), 4) for value in np.interp(grid, fpr, tpr)]})
     thresholds = []
     for step in range(101):
@@ -141,16 +139,16 @@ def export_results(model, train, test):
     calibration = [[int((bins == index).sum()), int(actual[bins == index].sum())] for index in range(10)]
     measured = ["age_years", "height", "weight", "ap_hi", "ap_lo"]
     return {
-        "training_rows": len(train), "test_rows": len(test),
+        "test_rows": len(test),
         "positives": int((actual == 1).sum()), "negatives": int((actual == 0).sum()),
         "models": models,
         # For cut-offs 0.00 to 1.00: [positives flagged, negatives flagged].
         "thresholds": thresholds,
         # For each tenth of predicted probability: [records, positive records].
         "calibration": calibration,
-        "effects": {name: flip_effect(model, test, name) for name in pipeline.BINARY},
-        "label_rate": {name: {str(value): float(train.loc[train[name] == value, "cardio"].mean())
-                              for value in (0, 1)} for name in pipeline.BINARY},
+        "share_lowered": {name: share_lowered(model, test, name) for name in ["smoke", "alco"]},
+        # Share of positive labels among training records: [non-smokers, smokers].
+        "smoking_label_rate": [float(train.loc[train.smoke == value, "cardio"].mean()) for value in (0, 1)],
         # Middle 98% of training values, used to mark where the data is thin.
         "common_range": {name: [round(float(value), 1) for value in train[name].quantile([.01, .99])]
                          for name in measured},

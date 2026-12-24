@@ -153,6 +153,68 @@
     return range;
   }
 
+  function drawBars({ root, left, right, top, bottom, y, name, label, points }) {
+    percentAxis(root, left, right, y);
+    const step = (right - left) / points.length;
+    points.forEach(([value, chance], index) => {
+      const middle = left + step * (index + 0.5);
+      const bar = Math.min(72, step * 0.6);
+      const now = value === state.record[name];
+      const tall = Math.max(y(0) - y(chance), 4);
+      root.append(svg("path", {
+        class: now ? "bar now" : "bar",
+        d: `M${middle - bar / 2} ${y(0)}v${4 - tall}q0-4 4-4h${bar - 8}q4 0 4 4v${tall - 4}z`,
+      }));
+      root.append(svg("text", { class: "strong", x: middle, y: y(chance) - 8, "text-anchor": "middle" }, exact(chance)));
+      root.append(svg("text", { x: middle, y: bottom + 20, "text-anchor": "middle" }, OPTIONS[name][index][1]));
+      if (now) root.append(svg("text", { x: middle, y: bottom + 38, "text-anchor": "middle" }, "this record"));
+      const hit = svg("rect", { x: left + step * index, y: top, width: step, height: bottom - top, fill: "transparent" });
+      hit.addEventListener("pointermove", (event) => showTip(event, `${label}, ${OPTIONS[name][index][1].toLowerCase()}: ${exact(chance)}`));
+      hit.addEventListener("pointerleave", hideTip);
+      root.append(hit);
+    });
+  }
+
+  function drawCurve({ root, width, left, right, top, bottom, y, name, label, points }) {
+    const current = predict(model, state.record);
+    const low = points[0][0], high = points[points.length - 1][0];
+    const x = (value) => left + ((value - low) / Math.max(high - low, 1)) * (right - left);
+    // Shade the values that only 1% of training records reach at each end.
+    const [common0, common1] = results.common_range[name];
+    if (common0 > low) root.append(svg("rect", { class: "thin", x: left, y: top, width: x(Math.min(common0, high)) - left, height: bottom - top }));
+    if (common1 < high) root.append(svg("rect", { class: "thin", x: x(Math.max(common1, low)), y: top, width: right - x(Math.max(common1, low)), height: bottom - top }));
+    percentAxis(root, left, right, y);
+    const spacing = [1, 2, 5, 10, 20, 50].find((size) => (high - low) / size <= width / 80) || 50;
+    for (let value = Math.ceil(low / spacing) * spacing; value <= high; value += spacing) {
+      root.append(svg("text", { x: x(value), y: bottom + 20, "text-anchor": "middle" }, value));
+    }
+    root.append(svg("text", { x: right, y: bottom + 40, "text-anchor": "end" }, `${label}, ${UNITS[name]}`));
+    if (common0 > low || common1 < high) {
+      root.append(svg("rect", { class: "thin", x: left, y: bottom + 30, width: 12, height: 12 }));
+      root.append(svg("text", { x: left + 20, y: bottom + 41 }, "little data"));
+    }
+    root.append(svg("line", { class: "cut-line", x1: left, x2: right, y1: y(state.cutoff), y2: y(state.cutoff) }));
+    root.append(svg("path", { class: "line", d: points.map(([value, chance], i) => `${i ? "L" : "M"}${x(value).toFixed(1)} ${y(chance).toFixed(1)}`).join("") }));
+    const nowX = x(state.record[name]);
+    root.append(svg("circle", { class: "dot", cx: nowX, cy: y(current), r: 6 }));
+    const room = nowX > left + 140;
+    root.append(svg("text", { class: "strong", x: nowX + (room ? -12 : 12), y: y(current) - 10, "text-anchor": room ? "end" : "start" }, `This record, ${exact(current)}`));
+    const hair = svg("line", { class: "hair", y1: top, y2: bottom, visibility: "hidden" });
+    root.append(hair);
+    const hit = svg("rect", { x: left, y: top, width: right - left, height: bottom - top, fill: "transparent" });
+    hit.addEventListener("pointermove", (event) => {
+      const box = hit.getBoundingClientRect();
+      const pointed = low + ((event.clientX - box.left) / box.width) * (high - low);
+      const [value, chance] = points.reduce((best, point) => (Math.abs(point[0] - pointed) < Math.abs(best[0] - pointed) ? point : best));
+      hair.setAttribute("x1", x(value));
+      hair.setAttribute("x2", x(value));
+      hair.setAttribute("visibility", "visible");
+      showTip(event, `${value} ${UNITS[name]}: ${percent(chance)}`);
+    });
+    hit.addEventListener("pointerleave", () => { hideTip(); hair.setAttribute("visibility", "hidden"); });
+    root.append(hit);
+  }
+
   function drawResponse() {
     const holder = $("response");
     const name = $("vary").value;
@@ -169,70 +231,14 @@
     }
     const label = $("vary").selectedOptions[0].textContent;
     const points = varied(name);
-    const current = predict(model, state.record);
     $("vary-note").textContent = note(name, points);
     const { root, width, height } = canvas(holder, 340, `Predicted probability as ${label.toLowerCase()} changes. ${note(name, points)}`);
     const left = 48, right = width - 16, top = 24, bottom = height - 48;
     const y = (value) => bottom - value * (bottom - top);
 
-    if (OPTIONS[name]) {
-      percentAxis(root, left, right, y);
-      const step = (right - left) / points.length;
-      points.forEach(([value, chance], index) => {
-        const middle = left + step * (index + 0.5);
-        const bar = Math.min(72, step * 0.6);
-        const now = value === state.record[name];
-        const tall = Math.max(y(0) - y(chance), 4);
-        root.append(svg("path", {
-          class: now ? "bar now" : "bar",
-          d: `M${middle - bar / 2} ${y(0)}v${4 - tall}q0-4 4-4h${bar - 8}q4 0 4 4v${tall - 4}z`,
-        }));
-        root.append(svg("text", { class: "strong", x: middle, y: y(chance) - 8, "text-anchor": "middle" }, exact(chance)));
-        root.append(svg("text", { x: middle, y: bottom + 20, "text-anchor": "middle" }, OPTIONS[name][index][1]));
-        if (now) root.append(svg("text", { x: middle, y: bottom + 38, "text-anchor": "middle" }, "this record"));
-        const hit = svg("rect", { x: left + step * index, y: top, width: step, height: bottom - top, fill: "transparent" });
-        hit.addEventListener("pointermove", (event) => showTip(event, `${label}, ${OPTIONS[name][index][1].toLowerCase()}: ${exact(chance)}`));
-        hit.addEventListener("pointerleave", hideTip);
-        root.append(hit);
-      });
-    } else {
-      const low = points[0][0], high = points[points.length - 1][0];
-      const x = (value) => left + ((value - low) / Math.max(high - low, 1)) * (right - left);
-      // Shade the values that only 1% of training records reach at each end.
-      const [common0, common1] = results.common_range[name];
-      if (common0 > low) root.append(svg("rect", { class: "thin", x: left, y: top, width: x(Math.min(common0, high)) - left, height: bottom - top }));
-      if (common1 < high) root.append(svg("rect", { class: "thin", x: x(Math.max(common1, low)), y: top, width: right - x(Math.max(common1, low)), height: bottom - top }));
-      percentAxis(root, left, right, y);
-      const spacing = [1, 2, 5, 10, 20, 50].find((size) => (high - low) / size <= width / 80) || 50;
-      for (let value = Math.ceil(low / spacing) * spacing; value <= high; value += spacing) {
-        root.append(svg("text", { x: x(value), y: bottom + 20, "text-anchor": "middle" }, value));
-      }
-      root.append(svg("text", { x: right, y: bottom + 40, "text-anchor": "end" }, `${label}, ${UNITS[name]}`));
-      if (common0 > low || common1 < high) {
-        root.append(svg("rect", { class: "thin", x: left, y: bottom + 30, width: 12, height: 12 }));
-        root.append(svg("text", { x: left + 20, y: bottom + 41 }, "little data"));
-      }
-      root.append(svg("line", { class: "cut-line", x1: left, x2: right, y1: y(state.cutoff), y2: y(state.cutoff) }));
-      root.append(svg("path", { class: "line", d: points.map(([value, chance], i) => `${i ? "L" : "M"}${x(value).toFixed(1)} ${y(chance).toFixed(1)}`).join("") }));
-      const nowX = x(state.record[name]);
-      root.append(svg("circle", { class: "dot", cx: nowX, cy: y(current), r: 6 }));
-      const room = nowX > left + 140;
-      root.append(svg("text", { class: "strong", x: nowX + (room ? -12 : 12), y: y(current) - 10, "text-anchor": room ? "end" : "start" }, `This record, ${exact(current)}`));
-      const hair = svg("line", { class: "hair", y1: top, y2: bottom, visibility: "hidden" });
-      root.append(hair);
-      const hit = svg("rect", { x: left, y: top, width: right - left, height: bottom - top, fill: "transparent" });
-      hit.addEventListener("pointermove", (event) => {
-        const box = hit.getBoundingClientRect();
-        const pointed = low + ((event.clientX - box.left) / box.width) * (high - low);
-        const [value, chance] = points.reduce((best, point) => (Math.abs(point[0] - pointed) < Math.abs(best[0] - pointed) ? point : best));
-        hair.setAttribute("x1", x(value));
-        hair.setAttribute("x2", x(value));
-        hair.setAttribute("visibility", "visible");
-        showTip(event, `${value} ${UNITS[name]}: ${percent(chance)}`);
-      });
-      hit.addEventListener("pointerleave", () => { hideTip(); hair.setAttribute("visibility", "hidden"); });
-      root.append(hit);
-    }
+    const plot = { root, width, left, right, top, bottom, y, name, label, points };
+    if (OPTIONS[name]) drawBars(plot);
+    else drawCurve(plot);
 
     const every = Math.max(1, Math.ceil(points.length / 12));
     const rows = points.filter((_, index) => index % every === 0).map(([value, chance]) => {
@@ -302,10 +308,10 @@
   function showFacts() {
     const auc = Object.fromEntries(results.models.map((item) => [item.name, item.test_auc]));
     const facts = {
-      "smoke-lower": percent(results.effects.smoke.share_lower),
-      "alco-lower": percent(results.effects.alco.share_lower),
-      "smoke-yes": percent(results.label_rate.smoke[1]),
-      "smoke-no": percent(results.label_rate.smoke[0]),
+      "smoke-lower": percent(results.share_lowered.smoke),
+      "alco-lower": percent(results.share_lowered.alco),
+      "smoke-yes": percent(results.smoking_label_rate[1]),
+      "smoke-no": percent(results.smoking_label_rate[0]),
       gap: (auc.CatBoost - auc["Logistic Regression"]).toFixed(3),
     };
     document.querySelectorAll("[data-fact]").forEach((node) => { node.textContent = facts[node.dataset.fact]; });
