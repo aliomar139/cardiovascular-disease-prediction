@@ -11,6 +11,8 @@
     ap_lo: [40, 160],
   };
 
+  const WHOLE = ["age_years", "ap_hi", "ap_lo"];
+
   function predictRow(model, row) {
     let total = 0;
     for (const [splits, leaves] of model.trees) {
@@ -33,8 +35,10 @@
     return record.weight / (record.height / 100) ** 2;
   }
 
+  // The form asks for completed years, but the model learned exact ages. Someone who
+  // is 54 is about 54.5 on average, so use the middle of the year.
   function predict(model, record) {
-    const complete = { ...record, bmi: bmi(record) };
+    const complete = { ...record, age_years: record.age_years + 0.5, bmi: bmi(record) };
     return predictRow(model, model.features.map((name) => complete[name]));
   }
 
@@ -44,6 +48,7 @@
       const value = record[name];
       if (!Number.isFinite(value)) errors[name] = `Enter a number from ${low} to ${high}`;
       else if (value < low || value > high) errors[name] = `Use a value from ${low} to ${high}`;
+      else if (WHOLE.includes(name) && !Number.isInteger(value)) errors[name] = "Use a whole number";
     }
     if (!errors.ap_hi && !errors.ap_lo && record.ap_lo >= record.ap_hi) {
       errors.ap_lo = "Diastolic must be lower than systolic";

@@ -44,8 +44,10 @@ class SavedNotebooks(unittest.TestCase):
             cells = [cell for cell in nbformat.read(path, as_version=4).cells if cell.cell_type == "code"]
             self.assertTrue(any(cell.outputs for cell in cells), path.name)
             for cell in cells:
-                if ".head()" in cell.source or ".nlargest(" in cell.source:
-                    self.assertFalse([o for o in cell.outputs if "data" in o], path.name)
+                for output in cell.outputs:
+                    heading = output.get("data", {}).get("text/html", "").partition("</thead>")[0]
+                    for name in pipeline.SOURCE_COLUMNS + pipeline.FEATURES:
+                        self.assertNotIn(f"<th>{name}</th>", heading, path.name)
 
 
 class SavedResults(unittest.TestCase):

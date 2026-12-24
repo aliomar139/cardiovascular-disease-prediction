@@ -21,8 +21,8 @@ test("matches Python CatBoost on made-up records", () => {
   });
 });
 
-test("calculates BMI from height and weight", () => {
-  const row = [52, 165, 72, 130, 80, 72 / 1.65 ** 2, 1, 1, "1", "0", "0", "1"];
+test("calculates BMI and uses the middle of the age year", () => {
+  const row = [52.5, 165, 72, 130, 80, 72 / 1.65 ** 2, 1, 1, "1", "0", "0", "1"];
   assert.equal(predict(model, record), predictRow(model, row));
 });
 
@@ -31,6 +31,8 @@ test("accepts a valid record and rejects impossible ones", () => {
   assert.deepEqual(Object.keys(validate({ ...record, ap_lo: 130 })), ["ap_lo"]);
   assert.deepEqual(Object.keys(validate({ ...record, age_years: 20 })), ["age_years"]);
   assert.deepEqual(Object.keys(validate({ ...record, height: NaN })), ["height"]);
+  assert.deepEqual(Object.keys(validate({ ...record, ap_hi: 120.5 })), ["ap_hi"]);
+  assert.deepEqual(validate({ ...record, weight: 72.5 }), {});
 });
 
 test("cut-off counts cover the test set and never rise", () => {
