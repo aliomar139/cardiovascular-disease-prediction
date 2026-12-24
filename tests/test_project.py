@@ -4,6 +4,7 @@ from pathlib import Path
 import sys
 import unittest
 
+import nbformat
 import numpy as np
 import pandas as pd
 
@@ -35,6 +36,16 @@ class Cleaning(unittest.TestCase):
 
     def test_drops_invalid_labels(self):
         self.assertEqual(len(self.clean(cardio=2)), 0)
+
+
+class SavedNotebooks(unittest.TestCase):
+    def test_outputs_are_saved_without_dataset_rows(self):
+        for path in sorted((ROOT / "notebooks").glob("*.ipynb")):
+            cells = [cell for cell in nbformat.read(path, as_version=4).cells if cell.cell_type == "code"]
+            self.assertTrue(any(cell.outputs for cell in cells), path.name)
+            for cell in cells:
+                if ".head()" in cell.source or ".nlargest(" in cell.source:
+                    self.assertFalse([o for o in cell.outputs if "data" in o], path.name)
 
 
 class SavedResults(unittest.TestCase):

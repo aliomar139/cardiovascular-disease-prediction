@@ -64,7 +64,7 @@ The browser tests check the JavaScript predictions against CatBoost in Python on
 .\.venv\Scripts\python.exe scripts/export_demo.py
 ```
 
-The importer converts the separator and weight formatting, then verifies the exact course CSV checksum. Training writes prepared data to `data/processed/`, model files to `models/`, and metrics to `results/`. The notebook build executes both notebooks and writes a browsable HTML report under `deliverables/`. Git tracks the notebook source and aggregate results. The last command exports the CatBoost trees and aggregate results to `demo/data/`, after checking all 14,001 test predictions. The downloaded data, prepared records, per-row predictions, fitted models, and generated HTML report stay local.
+The importer converts the separator and weight formatting, then verifies the exact course CSV checksum. Training writes prepared data to `data/processed/`, model files to `models/`, and metrics to `results/`. The notebook build executes both notebooks and writes a browsable HTML report under `deliverables/`. Git tracks the executed notebooks and aggregate results. Previews of individual records are left out of the saved notebooks. The last command exports the CatBoost trees and aggregate results to `demo/data/`, after checking all 14,001 test predictions. The downloaded data, prepared records, per-row predictions, fitted models, and generated HTML report stay local.
 
 ## Find your way around
 

@@ -36,6 +36,16 @@ def code(text):
     return cell
 
 
+def hide_dataset_rows(notebook):
+    """Leave previews of individual records out of the saved notebooks."""
+    for cell in notebook.cells:
+        if cell.cell_type != "code" or not (cell.source.endswith(".head()") or ".nlargest(" in cell.source):
+            continue
+        kept = [output for output in cell.outputs if output.output_type == "stream"]
+        message = "Individual dataset rows are not saved here. Run the notebook to see them.\n"
+        cell.outputs = [*kept, nbformat.v4.new_output("stream", name="stdout", text=message)]
+
+
 def execute(cells, path):
     notebook = nbformat.v4.new_notebook(cells=cells, metadata={
         "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
@@ -51,6 +61,7 @@ def execute(cells, path):
         manager.connection_file = str(Path(runtime) / "kernel.json")
         client.execute()
     nbformat.validate(notebook)
+    hide_dataset_rows(notebook)
     nbformat.write(notebook, path)
     print(f"Saved: {path.relative_to(ROOT)}")
 
