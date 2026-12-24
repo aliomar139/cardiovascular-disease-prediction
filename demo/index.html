@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cardiovascular label prediction demo</title>
+  <meta name="description" content="Try a CatBoost classifier trained on 55,999 examination records. It runs in your browser. A course project, not medical advice.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23173632'/%3E%3Cpath d='M4 17h6l3-7 5 14 4-10 2 3h4' fill='none' stroke='%23e39573' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="data/model.js"></script>
+  <script defer src="data/results.js"></script>
+  <script defer src="predict.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#record">Skip to the form</a>
+  <header class="top wrap">
+    <span class="name">Cardiovascular label prediction</span>
+    <a href="https://github.com/aliomar139/cardiovascular-disease-prediction">Code on GitHub</a>
+  </header>
+
+  <main class="wrap">
+    <section class="intro">
+      <h1>Fill in an examination record and see what the model predicts</h1>
+      <p>A CatBoost model learned from 55,999 records in a public dataset. It runs inside this page, so nothing you enter is sent anywhere. This is a course project, not medical advice.</p>
+    </section>
+
+    <noscript><p class="notice">This demo needs JavaScript to run the model.</p></noscript>
+    <p class="notice" id="load-error" role="alert" hidden>The model files did not load. Refresh the page to try again.</p>
+
+    <section class="desk" aria-label="Try the model">
+      <form class="sheet" id="record" novalidate>
+        <div class="sheet-head">
+          <h2>Examination record</h2>
+          <div class="examples" role="group" aria-label="Fill with a made-up example">
+            <span>Made-up examples</span>
+            <button type="button" data-example="low">Low readings</button>
+            <button type="button" data-example="mixed">Mixed</button>
+            <button type="button" data-example="high">High readings</button>
+          </div>
+        </div>
+
+        <fieldset>
+          <legend>Person</legend>
+          <div class="field"><label for="age_years">Age</label><span class="entry"><input id="age_years" type="number" inputmode="numeric" min="30" max="64" step="1"><span class="unit">years</span></span></div>
+          <div class="field"><label for="gender">Sex</label><select id="gender"><option value="1">Female</option><option value="2">Male</option></select></div>
+          <div class="field"><label for="height">Height</label><span class="entry"><input id="height" type="number" inputmode="decimal" min="120" max="220" step="1"><span class="unit">cm</span></span></div>
+          <div class="field"><label for="weight">Weight</label><span class="entry"><input id="weight" type="number" inputmode="decimal" min="30" max="200" step="1"><span class="unit">kg</span></span></div>
+          <div class="field"><span>BMI, calculated</span><span class="entry"><output id="bmi" for="height weight">–</output><span class="unit">kg/m²</span></span></div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Readings</legend>
+          <div class="field"><label for="ap_hi">Systolic pressure</label><span class="entry"><input id="ap_hi" type="number" inputmode="numeric" min="80" max="240" step="1"><span class="unit">mmHg</span></span></div>
+          <div class="field"><label for="ap_lo">Diastolic pressure</label><span class="entry"><input id="ap_lo" type="number" inputmode="numeric" min="40" max="160" step="1"><span class="unit">mmHg</span></span></div>
+          <div class="field"><label for="cholesterol">Cholesterol</label><select id="cholesterol"><option value="1">Normal</option><option value="2">Above normal</option><option value="3">Well above normal</option></select></div>
+          <div class="field"><label for="gluc">Glucose</label><select id="gluc"><option value="1">Normal</option><option value="2">Above normal</option><option value="3">Well above normal</option></select></div>
+        </fieldset>
+
+        <fieldset class="habits">
+          <legend>Habits</legend>
+          <label class="check"><input type="checkbox" id="smoke"> Smokes</label>
+          <label class="check"><input type="checkbox" id="alco"> Drinks alcohol</label>
+          <label class="check"><input type="checkbox" id="active"> Physically active</label>
+        </fieldset>
+      </form>
+
+      <section class="result" aria-labelledby="result-title">
+        <h2 id="result-title">Predicted probability</h2>
+        <div class="answer" aria-live="polite" aria-atomic="true">
+          <p class="figure" id="probability">–</p>
+          <p class="verdict" id="verdict">Loading the model</p>
+        </div>
+        <div class="scale" aria-hidden="true">
+          <div class="track"><span class="fill" id="scale-fill"></span><span class="cut" id="scale-cut"></span></div>
+          <div class="ends"><span>0%</span><span id="cut-label"></span><span>100%</span></div>
+        </div>
+        <p class="context" id="context"></p>
+        <p class="context">The label comes from the dataset. It is not a diagnosis and says nothing certain about a real person.</p>
+      </section>
+    </section>
+
+    <section class="block" aria-labelledby="response-title">
+      <div class="lead">
+        <h2 id="response-title">What moves this prediction</h2>
+        <p>Pick one field. The chart changes only that field and keeps the rest of the record as you filled it in.</p>
+        <label class="picker" for="vary">Field to change
+          <select id="vary">
+            <option value="ap_hi">Systolic pressure</option>
+            <option value="ap_lo">Diastolic pressure</option>
+            <option value="age_years">Age</option>
+            <option value="weight">Weight</option>
+            <option value="height">Height</option>
+            <option value="cholesterol">Cholesterol</option>
+            <option value="gluc">Glucose</option>
+            <option value="smoke">Smoking</option>
+            <option value="alco">Alcohol</option>
+            <option value="active">Physical activity</option>
+            <option value="gender">Sex</option>
+          </select>
+        </label>
+        <p class="note" id="vary-note"></p>
+      </div>
+      <div class="plot">
+        <div id="response"></div>
+        <details id="response-values"><summary>Show the values</summary><div class="scroll"><table id="response-table"></table></div></details>
+      </div>
+    </section>
+
+    <section class="block why" aria-labelledby="why-title">
+      <div class="lead"><h2 id="why-title">Why smoking can lower the prediction</h2></div>
+      <div class="prose">
+        <p>Tick “Smokes” and the probability usually drops. On the test records, it drops for <strong data-fact="smoke-lower"></strong> of them. Alcohol does the same for <strong data-fact="alco-lower"></strong>.</p>
+        <p>That does not mean smoking protects anyone. In the training records, <strong data-fact="smoke-yes"></strong> of smokers have the positive label, against <strong data-fact="smoke-no"></strong> of non-smokers. The model learned which answers go together in this data. It does not know what causes disease.</p>
+        <p>The dataset does not say how smoking was recorded, so the reason stays open. It is a good example of why a model like this should not guide health choices.</p>
+      </div>
+    </section>
+
+    <section class="block" aria-labelledby="cutoff-title">
+      <div class="lead">
+        <h2 id="cutoff-title">Choose the cut-off</h2>
+        <p>The model gives a probability. The cut-off turns it into a yes or no. Lower it to miss fewer positive records, at the price of more false alarms.</p>
+        <label class="picker" for="cutoff">Cut-off <output id="cutoff-value" for="cutoff">0.50</output></label>
+        <input id="cutoff" type="range" min="0" max="1" step="0.01" value="0.5">
+        <button type="button" id="cutoff-reset">Back to 0.50</button>
+      </div>
+      <div class="plot outcomes" id="outcomes"></div>
+    </section>
+
+    <section class="block" aria-labelledby="models-title">
+      <div class="lead">
+        <h2 id="models-title">Five models, nearly the same answer</h2>
+        <p>CatBoost ranks first, but the gap to plain logistic regression is only <span data-fact="gap"></span> in test ROC-AUC. Select a model to highlight its curve.</p>
+        <div class="scroll"><table class="scores" id="scores"></table></div>
+        <p class="fine">ROC-AUC is the chance that a random positive record scores higher than a random negative one. 0.5 is guessing.</p>
+      </div>
+      <div class="plot"><div id="roc"></div></div>
+    </section>
+
+    <section class="block" aria-labelledby="limits-title">
+      <div class="lead"><h2 id="limits-title">Limits</h2></div>
+      <ul class="prose">
+        <li>The model has no clinical validation and has only been scored on this one dataset.</li>
+        <li>Earlier experiments used the same test records, so the scores may be slightly optimistic.</li>
+        <li>About one prediction in four is wrong at the 0.50 cut-off.</li>
+        <li>Only about 3% of the training records are younger than 40, so predictions for that age rest on little data.</li>
+        <li>The dataset files do not explain the two codes for sex. The labels here are inferred from average height.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <p>Ali Omar, machine learning course project at Lebanese University. Data from the <a href="https://www.kaggle.com/datasets/sulianova/cardiovascular-disease-dataset">Cardiovascular Disease dataset</a> on Kaggle.</p>
+  </footer>
+  <div class="tip" id="tip" hidden></div>
+</body>
+</html>
