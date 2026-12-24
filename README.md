@@ -1,5 +1,17 @@
 # Cardiovascular disease label prediction
 
+Fill in an examination record in your browser and see what a CatBoost classifier predicts, and why it can be wrong.
+
+[![CI](https://github.com/aliomar139/cardiovascular-disease-prediction/actions/workflows/ci.yml/badge.svg)](https://github.com/aliomar139/cardiovascular-disease-prediction/actions/workflows/ci.yml)
+
+**[Try the demo](https://aliomar139.github.io/cardiovascular-disease-prediction/)**. It runs inside the page, so nothing you enter is sent anywhere.
+
+[![Demo page with an examination form on the left and a predicted probability of 58% on the right](docs/images/demo.png)](https://aliomar139.github.io/cardiovascular-disease-prediction/)
+
+This is a course project, not medical advice. The model has no clinical validation. In this dataset, marking someone as a smoker usually *lowers* the prediction, and the demo explains why that is not a health finding.
+
+## About the project
+
 This Lebanese University course project compares five classifiers on 70,000 records from the [Cardiovascular Disease dataset on Kaggle](https://www.kaggle.com/datasets/sulianova/cardiovascular-disease-dataset). Each classifier uses 12 examination and lifestyle fields to predict the dataset's existing `cardio` label. The model comparison uses a fixed 55,999/14,001 train/test split and five group-aware validation folds.
 
 ## Read the results
@@ -26,6 +38,19 @@ python -m venv .venv
 
 On macOS or Linux, use `.venv/bin/python` in place of the Windows interpreter path.
 
+To open the demo locally, open `demo/index.html` in a browser. It needs no server or build step.
+
+## Run the tests
+
+These need no dataset or fitted model. The browser tests need Node.js 24.
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover tests
+node --test tests/predict.test.js
+```
+
+The browser tests check the JavaScript predictions against CatBoost in Python on 400 randomly generated records.
+
 ## Reproduce training
 
 1. Download the Kaggle dataset linked above and extract `cardio_train.csv` into the repository root.
@@ -36,14 +61,20 @@ On macOS or Linux, use `.venv/bin/python` in place of the Windows interpreter pa
 .\.venv\Scripts\python.exe scripts/run_project.py --reproduce --retrain-selected
 .\.venv\Scripts\python.exe scripts/build_notebooks.py
 .\.venv\Scripts\python.exe scripts/verify_project.py
+.\.venv\Scripts\python.exe scripts/export_demo.py
 ```
 
-The importer converts the separator and weight formatting, then verifies the exact course CSV checksum. Training writes prepared data to `data/processed/`, model files to `models/`, and metrics to `results/`. The notebook build executes both notebooks and writes a browsable HTML report under `deliverables/`. Git tracks the notebook source and aggregate results. The downloaded data, prepared records, per-row predictions, fitted models, and generated HTML report stay local.
+The importer converts the separator and weight formatting, then verifies the exact course CSV checksum. Training writes prepared data to `data/processed/`, model files to `models/`, and metrics to `results/`. The notebook build executes both notebooks and writes a browsable HTML report under `deliverables/`. Git tracks the notebook source and aggregate results. The last command exports the CatBoost trees and aggregate results to `demo/data/`, after checking all 14,001 test predictions. The downloaded data, prepared records, per-row predictions, fitted models, and generated HTML report stay local.
 
 ## Find your way around
 
+- [Demo page](demo/index.html) is plain HTML, CSS and JavaScript. [predict.js](demo/predict.js) evaluates the CatBoost trees.
 - [Data preparation notebook](notebooks/01_data_preparation.ipynb) documents cleaning, the age and BMI features, and the preparation audit.
 - [Model comparison notebook](notebooks/02_project_report.ipynb) walks through fitting, probability prediction, and evaluation for each classifier.
 - [Shared Python pipeline](src/cardio_project/pipeline.py) contains the data preparation, train/test split, estimators, and metrics used by the scripts.
 - [HTML presentation](deliverables/Cardiovascular_Disease_Prediction_Slides.html) can be opened directly in a browser. Run `python scripts/build_presentation.py` in the project environment to generate an editable PowerPoint.
 - [Study guide](docs/STUDY_GUIDE.md) explains the choices and limits of the comparison.
+
+## License
+
+The code is under the [MIT License](LICENSE). The dataset is not included and is not covered by it. Kaggle lists the dataset's license as unknown.
