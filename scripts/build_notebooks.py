@@ -7,6 +7,9 @@ import nbformat
 from nbclient import NotebookClient
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+from cardio_project import pipeline
+
 SETUP = """from pathlib import Path
 import sys
 import numpy as np
@@ -36,12 +39,20 @@ def code(text):
     return cell
 
 
+def shows_dataset_rows(output):
+    """Detect a table with a dataset field among its column headings."""
+    heading = output.get("data", {}).get("text/html", "").partition("</thead>")[0]
+    return any(f"<th>{name}</th>" in heading for name in pipeline.SOURCE_COLUMNS + pipeline.FEATURES)
+
+
 def hide_dataset_rows(notebook):
     """Leave previews of individual records out of the saved notebooks."""
     for cell in notebook.cells:
-        if cell.cell_type != "code" or not (cell.source.endswith(".head()") or ".nlargest(" in cell.source):
+        if cell.cell_type != "code":
             continue
-        kept = [output for output in cell.outputs if output.output_type == "stream"]
+        kept = [output for output in cell.outputs if not shows_dataset_rows(output)]
+        if len(kept) == len(cell.outputs):
+            continue
         message = "Individual dataset rows are not saved here. Run the notebook to see them.\n"
         cell.outputs = [*kept, nbformat.v4.new_output("stream", name="stdout", text=message)]
 

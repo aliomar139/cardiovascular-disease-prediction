@@ -231,9 +231,9 @@ No. It describes how a fitted model used the features for prediction. This proje
 
 ### What are the main limitations?
 
-The source population and the meaning of the gender codes are undocumented in the local project files. The data screening limits are project assumptions rather than clinical reference ranges. The work has no independent dataset, clinical validation, or calibration study. The test set was used in earlier experiments.
+The source population and the meaning of the gender codes are undocumented in the local project files. The data screening limits are project assumptions rather than clinical reference ranges. The work has no independent dataset or clinical validation. The demo compares predicted and observed rates in ten score bands, but only on the test set, which was used in earlier experiments.
 
-## One-minute model summary to practise
+## One-minute model summary
 
 > We compared five classifiers for the dataset's existing binary `cardio` label. Logistic Regression learns a weighted formula. A Decision Tree learns a flowchart of questions. Random Forest averages many randomized trees. XGBoost and CatBoost add trees sequentially to improve earlier predictions. We used the same split and five group-aware folds for comparison. CatBoost had the highest ROC-AUC in our recorded results, but the test split had been consulted earlier, and the project has no clinical validation.
 
@@ -242,4 +242,3 @@ The source population and the meaning of the gender codes are undocumented in th
 - Model and preprocessing construction: [`pipeline.py`](../src/cardio_project/pipeline.py)
 - Project seed, split count, threshold, and CatBoost settings: [`project.json`](../config/project.json)
 - Scores and broader pipeline context: [`STUDY_GUIDE.md`](STUDY_GUIDE.md)
-- Practice questions: [`QUESTIONS_AND_ANSWERS.md`](QUESTIONS_AND_ANSWERS.md)

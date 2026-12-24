@@ -8,11 +8,11 @@ TEMPORARY = ROOT / ".build/submission-candidate.zip"
 
 
 def package():
-    files = [ROOT / "README.md", ROOT / "requirements.txt"]
-    for folder in ["config", "data", "src", "models", "results", "notebooks", "docs"]:
+    files = [ROOT / name for name in ["README.md", "LICENSE", "CONTRIBUTING.md", "CHANGELOG.md", "requirements.txt"]]
+    for folder in ["config", "data", "src", "models", "results", "notebooks", "docs", "demo", "tests"]:
         files.extend(path for path in (ROOT / folder).rglob("*")
                      if path.is_file() and "__pycache__" not in path.parts and ".ipynb_checkpoints" not in path.parts and path.suffix not in [".pyc", ".pyo"])
-    files.extend(ROOT / "scripts" / name for name in ["run_project.py", "build_notebooks.py", "build_presentation.ps1", "build_presentation.py", "verify_project.py", "package_project.py"])
+    files.extend(ROOT / "scripts" / name for name in ["import_dataset.py", "run_project.py", "build_notebooks.py", "export_demo.py", "build_presentation.ps1", "build_presentation.py", "verify_project.py", "package_project.py"])
     presentation = ROOT / "deliverables/Cardiovascular_Disease_Prediction_Presentation.pptx"
     files.append(presentation)
     slide_source = ROOT / "deliverables/Cardiovascular_Disease_Prediction_Slides.html"

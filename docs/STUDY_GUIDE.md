@@ -48,10 +48,10 @@ The complete report also includes support for each class and the confusion-matri
 
 At threshold 0.5, CatBoost leads on ROC-AUC, accuracy, recall, and F1. Decision Tree leads on precision and specificity. A model can lead on some measures and trail on others because each metric counts errors differently.
 
-## What to say about limitations
+## Limitations
 
-The source population and gender-code meanings are undocumented in the local files. The screening limits are project assumptions. The test split was consulted in earlier experiments, and no independent dataset, clinical validation, or calibration study was used. Feature importance describes fitted predictions; it does not show that a feature causes the label.
+The source population and gender-code meanings are undocumented in the local files. The screening limits are project assumptions. The test split was consulted in earlier experiments, and no independent dataset or clinical validation was used. The demo compares predicted and observed rates in ten score bands, but only on that same test split. Feature importance describes fitted predictions; it does not show that a feature causes the label.
 
-## Suggested explanation order
+## Suggested reading order
 
-Explain the cleaning and saved split first. Then describe Logistic Regression and the single Decision Tree. Explain how Random Forest averages many trees, then how XGBoost and CatBoost add trees sequentially. Finish with CatBoost's sequential tree corrections and why it leads in the recorded comparison.
+Start with the cleaning and saved split, then Logistic Regression and the single Decision Tree. Random Forest averages many trees, while XGBoost and CatBoost add them sequentially. [Model explanations](MODEL_EXPLANATIONS.md) covers each one in detail.

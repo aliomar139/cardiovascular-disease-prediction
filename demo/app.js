@@ -28,6 +28,7 @@
     gender: [["1", "Female"], ["2", "Male"]],
   };
   const percent = (value) => `${Math.round(value * 100)}%`;
+  const exact = (value) => `${(value * 100).toFixed(1)}%`;
   // Screen readers announce every change here, so skip identical text.
   const setText = (node, text) => { if (node.textContent !== text) node.textContent = text; };
   const count = (value) => value.toLocaleString("en-US");
@@ -84,8 +85,9 @@
       $("scale-fill").style.clipPath = "";
       return;
     }
-    const probability = predict(model, state.record);
-    setText($("probability"), percent(probability));
+    // Round once, so the number, the verdict and the score band always agree.
+    const probability = Math.round(predict(model, state.record) * 1000) / 1000;
+    setText($("probability"), exact(probability));
     $("scale-fill").style.clipPath = `inset(0 ${100 - probability * 100}% 0 0 round 4px)`;
     setText($("verdict"), probability >= cut
       ? "Predicts the positive label, cardiovascular disease recorded"
@@ -135,7 +137,9 @@
     if (name === "ap_hi") low = Math.max(low, state.record.ap_lo + 1);
     if (name === "ap_lo") high = Math.min(high, state.record.ap_hi - 1);
     const points = [];
-    for (let value = Math.ceil(low); value <= high; value++) {
+    const values = new Set([state.record[name]]);
+    for (let value = low; value <= high; value++) values.add(value);
+    for (const value of [...values].sort((a, b) => a - b)) {
       points.push([value, predict(model, { ...state.record, [name]: value })]);
     }
     return points;
@@ -183,11 +187,11 @@
           class: now ? "bar now" : "bar",
           d: `M${middle - bar / 2} ${y(0)}v${4 - tall}q0-4 4-4h${bar - 8}q4 0 4 4v${tall - 4}z`,
         }));
-        root.append(svg("text", { class: "strong", x: middle, y: y(chance) - 8, "text-anchor": "middle" }, percent(chance)));
+        root.append(svg("text", { class: "strong", x: middle, y: y(chance) - 8, "text-anchor": "middle" }, exact(chance)));
         root.append(svg("text", { x: middle, y: bottom + 20, "text-anchor": "middle" }, OPTIONS[name][index][1]));
         if (now) root.append(svg("text", { x: middle, y: bottom + 38, "text-anchor": "middle" }, "this record"));
         const hit = svg("rect", { x: left + step * index, y: top, width: step, height: bottom - top, fill: "transparent" });
-        hit.addEventListener("pointermove", (event) => showTip(event, `${label}, ${OPTIONS[name][index][1].toLowerCase()}: ${percent(chance)}`));
+        hit.addEventListener("pointermove", (event) => showTip(event, `${label}, ${OPTIONS[name][index][1].toLowerCase()}: ${exact(chance)}`));
         hit.addEventListener("pointerleave", hideTip);
         root.append(hit);
       });
@@ -213,14 +217,14 @@
       const nowX = x(state.record[name]);
       root.append(svg("circle", { class: "dot", cx: nowX, cy: y(current), r: 6 }));
       const room = nowX > left + 140;
-      root.append(svg("text", { class: "strong", x: nowX + (room ? -12 : 12), y: y(current) - 10, "text-anchor": room ? "end" : "start" }, `This record, ${percent(current)}`));
+      root.append(svg("text", { class: "strong", x: nowX + (room ? -12 : 12), y: y(current) - 10, "text-anchor": room ? "end" : "start" }, `This record, ${exact(current)}`));
       const hair = svg("line", { class: "hair", y1: top, y2: bottom, visibility: "hidden" });
       root.append(hair);
       const hit = svg("rect", { x: left, y: top, width: right - left, height: bottom - top, fill: "transparent" });
       hit.addEventListener("pointermove", (event) => {
         const box = hit.getBoundingClientRect();
-        const index = Math.round(((event.clientX - box.left) / box.width) * (points.length - 1));
-        const [value, chance] = points[Math.min(points.length - 1, Math.max(0, index))];
+        const pointed = low + ((event.clientX - box.left) / box.width) * (high - low);
+        const [value, chance] = points.reduce((best, point) => (Math.abs(point[0] - pointed) < Math.abs(best[0] - pointed) ? point : best));
         hair.setAttribute("x1", x(value));
         hair.setAttribute("x2", x(value));
         hair.setAttribute("visibility", "visible");
@@ -233,7 +237,7 @@
     const every = Math.max(1, Math.ceil(points.length / 12));
     const rows = points.filter((_, index) => index % every === 0).map(([value, chance]) => {
       const shown = OPTIONS[name] ? OPTIONS[name].find(([code]) => code === value)[1] : `${value} ${UNITS[name]}`;
-      return `<tr><td>${shown}</td><td>${percent(chance)}</td></tr>`;
+      return `<tr><td>${shown}</td><td>${exact(chance)}</td></tr>`;
     });
     table.innerHTML = `<thead><tr><th scope="col">${label}</th><th scope="col">Predicted probability</th></tr></thead><tbody>${rows.join("")}</tbody>`;
   }
@@ -354,6 +358,8 @@
   });
 
   fillForm(EXAMPLES.mixed);
+  // Browsers may restore the slider after a reload, so set it here too.
+  $("cutoff").value = state.cutoff;
   showFacts();
   update();
   drawOutcomes();
